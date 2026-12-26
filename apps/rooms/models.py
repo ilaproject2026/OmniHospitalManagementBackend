@@ -35,6 +35,13 @@ class RoomType(models.Model):
     class Meta:
         unique_together = ('property', 'code')
         ordering = ['base_price']
+        constraints = [
+            models.CheckConstraint(condition=models.Q(base_price__gte=0), name='room_type_nonneg_base_price'),
+            models.CheckConstraint(
+                condition=models.Q(max_occupancy__gte=models.F('base_occupancy')),
+                name='room_type_valid_occupancy',
+            ),
+        ]
 
     def __str__(self):
         return f"{self.name} - {self.property.name}"
@@ -60,6 +67,7 @@ class Room(models.Model):
     room_number = models.CharField(max_length=32, db_index=True)
     status = models.CharField(max_length=32, choices=STATUS_CHOICES, default='AVAILABLE', db_index=True)
     is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)
 
     class Meta:
         unique_together = ('property', 'room_number')
@@ -103,6 +111,9 @@ class RoomRate(models.Model):
     class Meta:
         unique_together = ('rate_plan', 'date')
         ordering = ['date']
+        constraints = [
+            models.CheckConstraint(condition=models.Q(rate__gte=0), name='room_rate_nonneg_rate'),
+        ]
 
     def __str__(self):
         return f"{self.rate_plan.name} @ {self.date}: {self.rate}"
